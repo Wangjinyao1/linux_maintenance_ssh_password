@@ -88,13 +88,17 @@ Get-Content "$HOME\.ssh\id_ed25519_ops.pub" | Set-Clipboard
 cat ~/.ssh/id_ed25519_ops.pub
 ```
 
-### 3. 初始化目标 VPS（二选一）
+### 3. 初始化目标 VPS
 
-- **方式一（推荐）：从本地 Windows 一键推送并初始化目标 VPS**（将 `1.2.3.4` 替换为目标主机地址）：
+> **重装机提示**：如果目标 VPS 之前连接过且刚刚重置/重装系统，首次连接会报 `REMOTE HOST IDENTIFICATION HAS CHANGED`。请先在本地清理旧指纹，再执行下方初始化命令：
+> ```powershell
+> ssh-keygen -R 1.2.3.4
+> ```
+
+- **方式一（最推荐，任意目录直接运行）**：在本地 Windows PowerShell 执行单行命令（将 `1.2.3.4` 替换为目标 VPS 的 IP 或域名；**不依赖当前目录、不占用 `ssh` 输入管道、且用 `;` 合并防止粘贴顺序错位**）：
 
 ```powershell
-$pub = (Get-Content "$HOME\.ssh\id_ed25519_ops.pub" -Raw).Trim()
-Get-Content .\init_ops_user.sh -Raw | ssh root@1.2.3.4 "tr -d '\r' | bash -s -- '$pub'"
+$pub = (Get-Content "$HOME\.ssh\id_ed25519_ops.pub" -Raw).Trim(); ssh root@1.2.3.4 "curl -LsSf https://raw.githubusercontent.com/Wangjinyao1/linux_maintenance_ssh_password/main/init_ops_user.sh | bash -s -- '$pub'"
 ```
 
 - **方式二：登录目标 VPS（`root`）后直接执行一键初始化脚本**：
@@ -113,9 +117,31 @@ curl -LsSf -o init_ops_user.sh https://raw.githubusercontent.com/Wangjinyao1/lin
 bash init_ops_user.sh "<你的SSH公钥>"
 ```
 
-### 4. 配置与验收
+- **方式三（离线或私有仓库场景）**：先 `cd` 进入本项目目录，再用 `scp` 上传脚本后执行（避免 PowerShell 管道占用 `ssh` 密码输入）：
 
-在浏览器中打开 `output/ssh-ops-knowledge-card.html`，可一键复制 `~/.ssh/config` 模板、3 条权限边界验收命令及单行健康巡检命令。
+```powershell
+cd "<本项目路径>"
+$pub = (Get-Content "$HOME\.ssh\id_ed25519_ops.pub" -Raw).Trim()
+scp .\init_ops_user.sh root@1.2.3.4:/tmp/init_ops_user.sh
+ssh root@1.2.3.4 "tr -d '\r' < /tmp/init_ops_user.sh | bash -s -- '$pub' && rm -f /tmp/init_ops_user.sh"
+```
+
+### 4. 配置 `~/.ssh/config` 与权限验收
+
+在本地 `C:\Users\<你的用户名>\.ssh\config` 添加主机别名（例如 `vps-1`），然后执行 3 条验收命令（第 1、2 条成功，第 3 条必须被拒绝）：
+
+```powershell
+# 1. 免密登录（预期退出码 0，输出 ops）
+ssh -o BatchMode=yes vps-1 "whoami && id"
+
+# 2. 白名单只读 sudo（预期退出码 0，输出 active）
+ssh -o BatchMode=yes vps-1 "sudo -n /usr/bin/systemctl is-active ssh"
+
+# 3. 越权命令拦截（预期退出码 1，提示 a password is required）
+ssh -o BatchMode=yes vps-1 "sudo -n id"
+```
+
+更多完整配置模板、架构图与单行健康巡检命令，请直接在浏览器中打开 `output/ssh-ops-knowledge-card.html` 查看。
 
 ---
 
@@ -123,6 +149,7 @@ bash init_ops_user.sh "<你的SSH公钥>"
 
 | 版本 | 日期 | 变更说明 |
 | :--- | :--- | :--- |
+| **v1.03** | 2026-12-12 | 根据实测踩坑修正 `README.md`：将方式一改为不依赖当前目录、不占 `ssh` 输入管道的防呆单行远程拉取命令；补充重装机清理旧指纹提示（`ssh-keygen -R`）；补充离线 `scp` 方式（规避 PowerShell 管道冲突）及 3 条权限边界验收命令。 |
 | **v1.02** | 2026-12-12 | 完善 `README.md`：补充“新建 SSH 公钥与私钥”说明（含公私钥区别、Windows/macOS/Linux 生成命令）与“获取 SSH 公钥”命令（打印与一键复制到剪贴板）。 |
 | **v1.01** | 2026-12-12 | 规范化整改与安全加固：补充 `.env.example`、`LICENSE`、`AGENTS.md` 记忆文件；补齐 `.gitignore`（显式忽略 `Project_Require_*.md`、`.temp/`、`temp_*`、`run_log.log` 及放行 `!.env.example`）；将知识卡片归档至 `output/`；`init_ops_user.sh` 增加 `NOEXEC:` 防逃逸加固；完善 `README.md` 架构、原理、VPS 内一键脚本执行地址与版本记录。 |
 | **v1.00** | 2026-12-12 | 初始版本：发布跨发行版最小权限 `ops` 初始化脚本 `init_ops_user.sh`、离线 HTML 知识卡片、`.gitattributes` 与基础 `.gitignore`。 |
