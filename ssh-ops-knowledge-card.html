@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>知识卡片：纯 SSH 极简 Linux 运维方案</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1a2336;
+      --border: #263248;
+      --text: #e5edf8;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --code-bg: #080d18;
+      --radius: 16px;
+      --shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 16px 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(52, 211, 153, 0.12), transparent 34%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    /* 主知识卡片头部 */
+    .hero-card {
+      background: linear-gradient(135deg, rgba(26, 35, 54, 0.96), rgba(17, 24, 39, 0.98));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 32px 34px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.08), transparent 45%, rgba(52, 211, 153, 0.08));
+      pointer-events: none;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 28px;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 760px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .badge {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 12px;
+    }
+
+    .badge strong {
+      color: var(--accent-2);
+    }
+
+    /* 通用卡片 */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      margin-bottom: 20px;
+    }
+
+    .grid-2 .card {
+      margin-bottom: 0;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 14px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      flex-shrink: 0;
+    }
+
+    /* 架构图 */
+    .arch-box {
+      display: grid;
+      grid-template-columns: 1.1fr auto 1.3fr;
+      align-items: center;
+      gap: 16px;
+      background: var(--surface-2);
+      border: 1px dashed #334155;
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .node {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .node-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .node ul {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .arrow-col {
+      text-align: center;
+      color: var(--accent-2);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 0 6px;
+    }
+
+    .arrow-line {
+      font-size: 20px;
+      letter-spacing: 2px;
+      margin: 4px 0;
+    }
+
+    .vps-stack {
+      display: grid;
+      gap: 8px;
+    }
+
+    .vps-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent-2);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+    }
+
+    .vps-item span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    /* 列表与提醒 */
+    .rules {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .rules li {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+    }
+
+    .rules li strong {
+      color: var(--warn);
+    }
+
+    .rules li.good strong {
+      color: var(--accent-2);
+    }
+
+    /* 表格 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--accent);
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.6);
+    }
+
+    td {
+      color: #cbd5e1;
+    }
+
+    /* 代码块 */
+    .code-wrap {
+      position: relative;
+      margin: 12px 0 18px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      background: var(--code-bg);
+    }
+
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 14px;
+      background: #131c2e;
+      border-bottom: 1px solid #1e293b;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .copy-btn {
+      cursor: pointer;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .copy-btn.copied {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: var(--accent-2);
+      color: var(--accent-2);
+    }
+
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 12.8px;
+      line-height: 1.55;
+      color: #dbeafe;
+    }
+
+    code.inline {
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 12.5px;
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .step-label {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin: 18px 0 6px;
+    }
+
+    .step-desc {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      margin-top: 26px;
+    }
+
+    @media (max-width: 780px) {
+      .grid-2,
+      .arch-box {
+        grid-template-columns: 1fr;
+      }
+      .arrow-col {
+        transform: rotate(90deg);
+        margin: 6px 0;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        color: #0f172a;
+        padding: 0;
+      }
+      .hero-card, .card, .node, .vps-item, .rules li {
+        background: #fff !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        border-color: #cbd5e1 !important;
+      }
+      .copy-btn {
+        display: none;
+      }
+      pre {
+        background: #f8fafc !important;
+        color: #0f172a !important;
+        white-space: pre-wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 头部知识卡片 -->
+    <section class="hero-card">
+      <div class="eyebrow">Linux Ops Knowledge Card · Minimalist Edition</div>
+      <h1>纯 SSH 极简 Linux 运维方案</h1>
+      <p class="subtitle">
+        面向 3 台左右个人 VPS + 自带终端能力的 AI Agent（Antigravity / Cursor / Claude Code）。
+        不装远程 Agent、不套多余 MCP 壳层，仅靠 <strong>SSH 密钥免密 + 最小权限 ops 账号 + sudo 白名单</strong> 实现秒级安全运维。
+      </p>
+      <div class="badges">
+        <div class="badge">架构：<strong>零远程 Agent</strong></div>
+        <div class="badge">认证：<strong>Ed25519 专用密钥</strong></div>
+        <div class="badge">权限：<strong>最小化只读 sudoers</strong></div>
+        <div class="badge">适用：<strong>Debian / Ubuntu / RHEL / Rocky</strong></div>
+      </div>
+    </section>
+
+    <!-- 架构图 -->
+    <section class="card">
+      <h2 class="card-title"><span class="pill">1</span>核心架构与设计思路</h2>
+      <div class="arch-box">
+        <div class="node">
+          <div class="node-title">本地控制端（你的电脑 / AI Agent）</div>
+          <ul>
+            <li>专用私钥：<code class="inline">~/.ssh/id_ed25519_ops</code></li>
+            <li>统一别名：<code class="inline">~/.ssh/config</code></li>
+            <li>直接执行：<code class="inline">ssh vps-1 "..."</code></li>
+          </ul>
+        </div>
+        <div class="arrow-col">
+          <div>SSH 密钥认证</div>
+          <div class="arrow-line">━━━━▶</div>
+          <div>零额外端口</div>
+        </div>
+        <div class="vps-stack">
+          <div class="vps-item"><strong>VPS-1（ops 账号）</strong><span>adm + systemd-journal + sudo 白名单</span></div>
+          <div class="vps-item"><strong>VPS-2（ops 账号）</strong><span>adm + systemd-journal + sudo 白名单</span></div>
+          <div class="vps-item"><strong>VPS-3（ops 账号）</strong><span>adm + systemd-journal + sudo 白名单</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 为什么选纯 SSH + 安全底线 -->
+    <div class="grid-2">
+      <section class="card">
+        <h2 class="card-title"><span class="pill">2</span>为什么不套 MCP 壳层？</h2>
+        <ul class="rules">
+          <li class="good"><strong>自带终端即最强工具：</strong>Antigravity / Cursor / Claude Code 已具备原生 Shell 能力，直接 <code class="inline">ssh 别名</code> 比只读 MCP 更灵活，查改部署全覆盖。</li>
+          <li class="good"><strong>零维护成本：</strong>被管 VPS 不装 Python、不装 Agent、不占内存，只需维护一份本地 <code class="inline">~/.ssh/config</code>。</li>
+          <li class="good"><strong>何时才需要 MCP：</strong>仅当使用无终端权限的纯聊天客户端（如 Claude Desktop / Web 聊天框）时才需要挂载 <code class="inline">linux-mcp-server</code>。</li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title"><span class="pill">3</span>3 条不可逾越的安全底线</h2>
+        <ul class="rules">
+          <li><strong>禁止免密 root：</strong>独立创建普通账号 <code class="inline">ops</code>，日志查看优先通过加入 <code class="inline">systemd-journal</code> / <code class="inline">adm</code> 组实现。</li>
+          <li><strong>禁止加入 docker 组：</strong>加入 <code class="inline">docker</code> 组等价于给 root 权限；如需查容器，仅在 sudoers 放行 <code class="inline">docker ps/logs/stats/inspect</code>。</li>
+          <li><strong>防提权白名单：</strong>绝不在 <code class="inline">NOPASSWD</code> 中放行 <code class="inline">cat/less/vim/find/bash/python</code>，所有规则必须经 <code class="inline">visudo -cf</code> 校验。</li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- 一键初始化脚本 -->
+    <section class="card">
+      <h2 class="card-title"><span class="pill">4</span>完整自动化初始化脚本（<code class="inline">init_ops_user.sh</code>）</h2>
+      <p class="step-desc">
+        在任意新 VPS 上以 <code class="inline">root</code> 身份执行一次即可完成：创建 <code class="inline">ops</code> 账号、加日志只读组、写入公钥设权限、自动探测诊断命令路径并通过 <code class="inline">visudo -cf</code> 校验写入 <code class="inline">/etc/sudoers.d/ops-readonly</code>。脚本幂等，可重复执行。
+      </p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span>init_ops_user.sh · Bash (Debian / Ubuntu / RHEL / Rocky 通用)</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制脚本</button>
+        </div>
+        <pre><code>#!/usr/bin/env bash
+# ==============================================================================
+# Pure SSH Minimalist Ops User Initializer (Debian/Ubuntu/RHEL/Rocky/CentOS)
+# Usage:
+#   bash init_ops_user.sh "ssh-ed25519 AAAA... ai-ops-mcp"
+#   OPS_PUBKEY="ssh-ed25519 AAAA... ai-ops-mcp" bash init_ops_user.sh
+# ==============================================================================
+set -euo pipefail
+
+OPS_USER="${OPS_USER:-ops}"
+PUBKEY="${1:-${OPS_PUBKEY:-}}"
+
+if [[ "${EUID}" -ne 0 ]]; then
+    echo "[ERROR] 请以 root 身份运行此脚本。" &gt;&amp;2
+    exit 1
+fi
+
+if [[ -z "${PUBKEY}" || ! "${PUBKEY}" =~ ^ssh-(ed25519|rsa)[[:space:]] ]]; then
+    echo "[ERROR] 请提供有效的 SSH 公钥作为第一个参数或 OPS_PUBKEY 环境变量。" &gt;&amp;2
+    echo "示例: bash $0 \"ssh-ed25519 AAAA... ai-ops-mcp\"" &gt;&amp;2
+    exit 1
+fi
+
+echo "==&gt; [1/4] 检查并创建运维账号: ${OPS_USER}"
+if ! id "${OPS_USER}" &gt;/dev/null 2&gt;&amp;1; then
+    useradd -m -s /bin/bash "${OPS_USER}"
+    echo "    已创建用户: ${OPS_USER}"
+else
+    echo "    用户已存在: ${OPS_USER}"
+fi
+
+echo "==&gt; [2/4] 加入只读日志用户组（免 sudo 查日志）"
+for grp in systemd-journal adm; do
+    if getent group "${grp}" &gt;/dev/null 2&gt;&amp;1; then
+        usermod -aG "${grp}" "${OPS_USER}"
+        echo "    已加入组: ${grp}"
+    fi
+done
+
+echo "==&gt; [3/4] 部署 SSH 公钥并收紧目录权限"
+HOME_DIR="$(getent passwd "${OPS_USER}" | cut -d: -f6)"
+SSH_DIR="${HOME_DIR}/.ssh"
+AUTH_KEYS="${SSH_DIR}/authorized_keys"
+
+mkdir -p "${SSH_DIR}"
+touch "${AUTH_KEYS}"
+if ! grep -Fqx "${PUBKEY}" "${AUTH_KEYS}"; then
+    echo "${PUBKEY}" &gt;&gt; "${AUTH_KEYS}"
+    echo "    已写入公钥到 ${AUTH_KEYS}"
+else
+    echo "    公钥已存在，跳过重复写入"
+fi
+chmod 700 "${SSH_DIR}"
+chmod 600 "${AUTH_KEYS}"
+chown -R "${OPS_USER}:${OPS_USER}" "${SSH_DIR}"
+
+echo "==&gt; [4/4] 配置最小化只读 sudo 白名单 (/etc/sudoers.d/${OPS_USER}-readonly)"
+if ! command -v visudo &gt;/dev/null 2&gt;&amp;1; then
+    echo "    未检测到 visudo，尝试安装 sudo..."
+    if command -v apt-get &gt;/dev/null 2&gt;&amp;1; then
+        apt-get update -qq &amp;&amp; apt-get install -y -qq sudo
+    elif command -v dnf &gt;/dev/null 2&gt;&amp;1; then
+        dnf install -y -q sudo
+    elif command -v yum &gt;/dev/null 2&gt;&amp;1; then
+        yum install -y -q sudo
+    else
+        echo "[ERROR] 无法自动安装 sudo，请手动安装后重试。" &gt;&amp;2
+        exit 1
+    fi
+fi
+
+SYSTEMCTL="$(command -v systemctl || true)"
+JOURNALCTL="$(command -v journalctl || true)"
+SS_BIN="$(command -v ss || true)"
+DOCKER="$(command -v docker || true)"
+
+CMDS=()
+[[ -n "${SYSTEMCTL}" ]] &amp;&amp; CMDS+=("${SYSTEMCTL} status *" "${SYSTEMCTL} list-units *" "${SYSTEMCTL} is-active *")
+[[ -n "${JOURNALCTL}" ]] &amp;&amp; CMDS+=("${JOURNALCTL} *")
+[[ -n "${SS_BIN}" ]] &amp;&amp; CMDS+=("${SS_BIN} *")
+[[ -n "${DOCKER}" ]] &amp;&amp; CMDS+=("${DOCKER} ps *" "${DOCKER} logs *" "${DOCKER} stats --no-stream *" "${DOCKER} inspect *")
+
+if [[ "${#CMDS[@]}" -eq 0 ]]; then
+    echo "[WARN] 未检测到可配置的只读诊断命令，跳过 sudoers 配置。"
+else
+    JOINED="$(IFS=,; echo "${CMDS[*]}" | sed 's/,/, /g')"
+    TMP_FILE="$(mktemp /tmp/${OPS_USER}-readonly.XXXXXX)"
+    trap 'rm -f "${TMP_FILE}"' EXIT
+
+    cat &lt;&lt;EOF &gt; "${TMP_FILE}"
+# Minimal read-only diagnostic commands for ${OPS_USER}
+${OPS_USER} ALL=(root) NOPASSWD: ${JOINED}
+EOF
+
+    visudo -cf "${TMP_FILE}"
+    install -m 440 -o root -g root "${TMP_FILE}" "/etc/sudoers.d/${OPS_USER}-readonly"
+    echo "    已校验并写入 /etc/sudoers.d/${OPS_USER}-readonly"
+fi
+
+echo ""
+echo "============================================================"
+echo " 初始化完成！"
+echo " 用户信息: $(id "${OPS_USER}")"
+echo " 授权文件: /etc/sudoers.d/${OPS_USER}-readonly"
+echo "============================================================"</code></pre>
+      </div>
+    </section>
+
+    <!-- 落地步骤 -->
+    <section class="card">
+      <h2 class="card-title"><span class="pill">5</span>4 步快速落地与验收（Windows 本地 + 3 台 VPS）</h2>
+
+      <div class="step-label">步骤 A：本地生成专用 SSH 密钥（只需执行一次）</div>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span>PowerShell</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code>ssh-keygen -t ed25519 -f "$HOME\.ssh\id_ed25519_ops" -C "ai-ops-ssh"</code></pre>
+      </div>
+
+      <div class="step-label">步骤 B：将初始化脚本推送到目标 VPS 并远程执行</div>
+      <p class="step-desc">把 <code class="inline">root@1.2.3.4</code> 替换为你的新 VPS 地址，输入一次 root 密码即可完成初始化：</p>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span>PowerShell（从本地一键初始化远程 VPS）</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code>$pub = (Get-Content "$HOME\.ssh\id_ed25519_ops.pub" -Raw).Trim()
+Get-Content .\init_ops_user.sh -Raw | ssh root@1.2.3.4 "tr -d '\r' | bash -s -- '$pub'"</code></pre>
+      </div>
+
+      <div class="step-label">步骤 C：配置本地 <code class="inline">~/.ssh/config</code> 管理多台 VPS 别名</div>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span>C:\Users\&lt;你的用户名&gt;\.ssh\config</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code>Host vps-1
+    HostName 1.2.3.4
+    Port 22
+    User ops
+    IdentityFile ~/.ssh/id_ed25519_ops
+
+Host vps-2
+    HostName 5.6.7.8
+    Port 22
+    User ops
+    IdentityFile ~/.ssh/id_ed25519_ops
+
+Host vps-3
+    HostName 9.10.11.12
+    Port 22
+    User ops
+    IdentityFile ~/.ssh/id_ed25519_ops</code></pre>
+      </div>
+
+      <div class="step-label">步骤 D：3 条命令验收权限边界 + 日常 1 秒健康巡检</div>
+      <div class="code-wrap">
+        <div class="code-header">
+          <span>PowerShell · 权限验收（第 1、2 条成功，第 3 条必须被拒绝）</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code># 1. 免密登录（预期退出码 0）
+ssh -o BatchMode=yes vps-1 "whoami && id"
+
+# 2. 白名单只读 sudo（预期退出码 0，输出 active）
+ssh -o BatchMode=yes vps-1 "sudo -n /usr/bin/systemctl is-active ssh"
+
+# 3. 越权命令拦截（预期退出码 1，提示 a password is required）
+ssh -o BatchMode=yes vps-1 "sudo -n id"</code></pre>
+      </div>
+
+      <div class="code-wrap">
+        <div class="code-header">
+          <span>PowerShell · 单行全面健康巡检（系统 / 内存 / 磁盘 / 端口 / 异常服务 / 错误日志）</span>
+          <button class="copy-btn" onclick="copyCode(this)">复制</button>
+        </div>
+        <pre><code>ssh -o BatchMode=yes vps-1 "echo '=== HOST ==='; hostname; uname -r; uptime; echo '=== MEM ==='; free -h; echo '=== DISK ==='; df -h -x tmpfs -x devtmpfs; echo '=== PORTS ==='; sudo -n /usr/bin/ss -tulnp; echo '=== FAILED ==='; sudo -n /usr/bin/systemctl list-units --failed --no-pager; echo '=== ERRORS ==='; sudo -n /usr/bin/journalctl -p err -n 5 --no-pager"</code></pre>
+      </div>
+    </section>
+
+    <!-- 运维速查表 -->
+    <section class="card">
+      <h2 class="card-title"><span class="pill">6</span>日常运维与进阶扩展速查</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>场景</th>
+            <th>推荐做法</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>重装测试机后报 Host Key 变更</td>
+            <td>本地先执行 <code class="inline">ssh-keygen -R &lt;主机IP或域名&gt;</code> 清理旧指纹，再重新连接。</td>
+          </tr>
+          <tr>
+            <td>需要 AI 允许重启某个特定服务</td>
+            <td>在 <code class="inline">/etc/sudoers.d/ops-readonly</code> 中仅追加精确路径，如 <code class="inline">/usr/bin/systemctl reload nginx</code>。</td>
+          </tr>
+          <tr>
+            <td>补齐 7×24 小时宕机/高负载告警</td>
+            <td>在最稳的一台 VPS 上用 Docker 搭一个极轻量的 <strong>Beszel</strong> 或 <strong>Uptime Kuma</strong>，收到告警再让 AI 用 <code class="inline">ssh</code> 深度排查。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="footer">
+      Pure SSH Minimalist Linux Ops Card · 离线单文件 HTML，可直接浏览器打开或打印为 PDF 保存
+    </div>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const pre = btn.closest('.code-wrap').querySelector('pre');
+      const text = pre.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.textContent;
+        btn.textContent = '已复制 ✓';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = old;
+          btn.classList.remove('copied');
+        }, 1600);
+      });
+    }
+  </script>
+</body>
+</html>

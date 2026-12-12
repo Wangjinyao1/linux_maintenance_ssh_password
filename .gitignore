@@ -1,0 +1,10 @@
+# 排除包含敏感凭据或明文密码的本地记录文件
+*password*
+*secret*
+*.pem
+*.key
+id_ed25519*
+id_rsa*
+.env
+.env.*
+*.env
