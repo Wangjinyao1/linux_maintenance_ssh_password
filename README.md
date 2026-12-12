@@ -90,6 +90,16 @@ cat ~/.ssh/id_ed25519_ops.pub
 
 ### 3. 初始化目标 VPS
 
+> **前提条件（安装 `curl`）**：下方方式一与方式二均需在目标 VPS 上通过 `curl` 拉取初始化脚本。部分精简版 Debian / Ubuntu 等镜像默认未预装 `curl`（执行会提示 `curl: command not found`），请先在目标 VPS 上以 `root` 身份安装：
+> ```bash
+> # Debian / Ubuntu
+> apt-get update -qq && apt-get install -y -qq curl ca-certificates
+>
+> # RHEL / Rocky / CentOS
+> dnf install -y -q curl ca-certificates   # 或 yum install -y -q curl ca-certificates
+> ```
+> 若目标机已自带 `wget` 也可将命令中的 `curl -LsSf` 替换为 `wget -qO-`，或直接使用下方不依赖 `curl` 的**方式三（`scp` 上传）**。
+
 > **重装机提示**：如果目标 VPS 之前连接过且刚刚重置/重装系统，首次连接会报 `REMOTE HOST IDENTIFICATION HAS CHANGED`。请先在本地清理旧指纹，再执行下方初始化命令：
 > ```powershell
 > ssh-keygen -R 1.2.3.4
@@ -149,6 +159,7 @@ ssh -o BatchMode=yes vps-1 "sudo -n id"
 
 | 版本 | 日期 | 变更说明 |
 | :--- | :--- | :--- |
+| **v1.04** | 2026-12-13 | 在 `README.md` 初始化步骤前补充前提条件：明确目标 VPS 需预装 `curl`（含 Debian/Ubuntu 与 RHEL/Rocky/CentOS 安装命令，以及 `wget` 替代提示），解决精简版系统报 `curl: command not found` 的问题。 |
 | **v1.03** | 2026-12-12 | 根据实测踩坑修正 `README.md`：将方式一改为不依赖当前目录、不占 `ssh` 输入管道的防呆单行远程拉取命令；补充重装机清理旧指纹提示（`ssh-keygen -R`）；补充离线 `scp` 方式（规避 PowerShell 管道冲突）及 3 条权限边界验收命令。 |
 | **v1.02** | 2026-12-12 | 完善 `README.md`：补充“新建 SSH 公钥与私钥”说明（含公私钥区别、Windows/macOS/Linux 生成命令）与“获取 SSH 公钥”命令（打印与一键复制到剪贴板）。 |
 | **v1.01** | 2026-12-12 | 规范化整改与安全加固：补充 `.env.example`、`LICENSE`、`AGENTS.md` 记忆文件；补齐 `.gitignore`（显式忽略 `Project_Require_*.md`、`.temp/`、`temp_*`、`run_log.log` 及放行 `!.env.example`）；将知识卡片归档至 `output/`；`init_ops_user.sh` 增加 `NOEXEC:` 防逃逸加固；完善 `README.md` 架构、原理、VPS 内一键脚本执行地址与版本记录。 |
