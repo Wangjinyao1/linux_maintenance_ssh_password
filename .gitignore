@@ -1,4 +1,4 @@
-# 排除包含敏感凭据或明文密码的本地记录文件
+# 敏感凭据与环境变量文件
 *password*
 *secret*
 *.pem
@@ -8,3 +8,14 @@ id_rsa*
 .env
 .env.*
 *.env
+!.env.example
+
+# 手写需求文档（不上传 Git）
+Project_Require_*.md
+
+# 临时目录与临时文件
+.temp/
+temp_*
+
+# 本地运行日志
+run_log.log

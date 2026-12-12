@@ -91,8 +91,8 @@ else
     trap 'rm -f "${TMP_FILE}"' EXIT
 
     cat <<EOF > "${TMP_FILE}"
-# Minimal read-only diagnostic commands for ${OPS_USER}
-${OPS_USER} ALL=(root) NOPASSWD: ${JOINED}
+# Minimal read-only diagnostic commands for ${OPS_USER} (NOEXEC prevents pager shell escape)
+${OPS_USER} ALL=(root) NOPASSWD: NOEXEC: ${JOINED}
 EOF
 
     visudo -cf "${TMP_FILE}"
